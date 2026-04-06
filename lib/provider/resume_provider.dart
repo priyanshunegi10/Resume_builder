@@ -58,6 +58,7 @@ class ResumeProvider extends ChangeNotifier {
     if (skill.isNotEmpty && !_resumeData.skills.contains(skill)) {
       _resumeData.skills.add(skill);
       saveResumeData();
+      notifyListeners();
     }
   }
 

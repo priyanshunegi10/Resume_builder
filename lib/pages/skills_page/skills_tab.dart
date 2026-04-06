@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resume_builder/provider/resume_provider.dart';
+import 'package:resume_builder/services/ai_services.dart';
 
 class SkillsTab extends StatefulWidget {
   const SkillsTab({super.key});
@@ -11,6 +12,8 @@ class SkillsTab extends StatefulWidget {
 
 class _SkillsTabState extends State<SkillsTab> {
   final TextEditingController _skillController = TextEditingController();
+
+  bool isSuggesting = false;
 
   @override
   void dispose() {
@@ -25,7 +28,6 @@ class _SkillsTabState extends State<SkillsTab> {
         final skills = provider.resumeData.skills;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8F9FA),
           body: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -44,6 +46,69 @@ class _SkillsTabState extends State<SkillsTab> {
                   'Add your technical and soft skills below.',
                   style: TextStyle(color: Colors.grey),
                 ),
+                const SizedBox(height: 16),
+
+                ElevatedButton.icon(
+                  onPressed: isSuggesting
+                      ? null
+                      : () async {
+                          String title = provider.resumeData.jobRoll;
+
+                          if (title.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  "Pehle Personal Info mein Job Title toh bhar le bhai!",
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                            return;
+                          }
+
+                          setState(() => isSuggesting = true);
+
+                          List<String> aiSkills = await AiService.suggestSkills(
+                            title,
+                          );
+
+                          if (aiSkills.isNotEmpty) {
+                            for (var skill in aiSkills) {
+                              if (!provider.resumeData.skills.contains(skill)) {
+                                provider.addSkill(skill);
+                              }
+                            }
+
+                            await provider.saveResumeData();
+
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    "AI Skills saved successfully!",
+                                  ),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          }
+
+                          setState(() => isSuggesting = false);
+                        },
+                  icon: isSuggesting
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.psychology),
+                  label: const Text("AI Suggest Skills"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.indigo.shade50,
+                    foregroundColor: Colors.indigoAccent,
+                    elevation: 0,
+                  ),
+                ),
                 const SizedBox(height: 20),
 
                 Row(
@@ -51,10 +116,12 @@ class _SkillsTabState extends State<SkillsTab> {
                     Expanded(
                       child: TextField(
                         controller: _skillController,
-                        onSubmitted: (value) {
+                        onSubmitted: (value) async {
                           if (value.trim().isNotEmpty) {
                             provider.addSkill(value.trim());
                             _skillController.clear();
+
+                            await provider.saveResumeData();
                           }
                         },
                         decoration: InputDecoration(
@@ -89,11 +156,13 @@ class _SkillsTabState extends State<SkillsTab> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        onPressed: () {
+                        onPressed: () async {
                           final text = _skillController.text.trim();
                           if (text.isNotEmpty) {
                             provider.addSkill(text);
                             _skillController.clear();
+
+                            await provider.saveResumeData();
                           }
                         },
                         child: const Text(
@@ -138,8 +207,10 @@ class _SkillsTabState extends State<SkillsTab> {
                           size: 18,
                           color: Colors.redAccent,
                         ),
-                        onDeleted: () {
+                        onDeleted: () async {
                           provider.removeSkill(skill);
+
+                          await provider.saveResumeData();
                         },
                       );
                     }).toList(),

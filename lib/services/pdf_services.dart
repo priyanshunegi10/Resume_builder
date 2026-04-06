@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:resume_builder/model/resume_model.dart';
 
 class PdfService {
@@ -8,7 +9,12 @@ class PdfService {
     ResumeModel data,
     String template,
   ) async {
-    final pdf = pw.Document();
+    final fontRegular = await PdfGoogleFonts.robotoRegular();
+    final fontBold = await PdfGoogleFonts.robotoBold();
+
+    final pdf = pw.Document(
+      theme: pw.ThemeData.withFont(base: fontRegular, bold: fontBold),
+    );
 
     if (template == 'Classic Pro') {
       pdf.addPage(
@@ -65,7 +71,6 @@ class PdfService {
       ),
       pw.SizedBox(height: 20),
 
-      // BODY
       if (data.profSummary.isNotEmpty) ...[
         _buildSectionTitle('Professional Summary', primaryColor),
         pw.Text(data.profSummary, style: const pw.TextStyle(fontSize: 11)),
@@ -111,30 +116,22 @@ class PdfService {
         pw.Wrap(
           spacing: 10,
           runSpacing: 5,
-          children: data.skills
-              .map(
-                (skill) => pw.Text(
-                  "• $skill",
-                  style: pw.TextStyle(
-                    fontSize: 12,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              )
-              .toList(),
+          children: data.skills.map((skill) {
+            return pw.Bullet(
+              text: skill,
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+              bulletMargin: const pw.EdgeInsets.only(right: 4, top: 3),
+            );
+          }).toList(),
         ),
       ],
     ];
   }
 
-  // ==========================================
-  // 2. CLASSIC PRO TEMPLATE (Two Columns, Teal)
-  // ==========================================
   static List<pw.Widget> _buildClassicProLayout(ResumeModel data) {
-    final primaryColor = PdfColor.fromHex('#0D9488'); // Teal
+    final primaryColor = PdfColor.fromHex('#0D9488');
 
     return [
-      // TEAL COLORED HEADER (Full Width)
       pw.Container(
         width: double.infinity,
         color: primaryColor,
@@ -163,12 +160,10 @@ class PdfService {
         ),
       ),
 
-      // TWO COLUMN LAYOUT
       pw.Padding(
         padding: const pw.EdgeInsets.all(32),
         child: pw.Partitions(
           children: [
-            // LEFT COLUMN (Narrow: Contact & Skills)
             pw.Partition(
               width: 150,
               child: pw.Column(
@@ -186,9 +181,13 @@ class PdfService {
                   if (data.skills.isNotEmpty) ...[
                     _buildSectionTitle('Skills', primaryColor),
                     ...data.skills.map(
-                      (skill) => pw.Text(
-                        "• $skill",
+                      (skill) => pw.Bullet(
+                        text: skill,
                         style: const pw.TextStyle(fontSize: 11),
+                        bulletMargin: const pw.EdgeInsets.only(
+                          right: 5,
+                          top: 4,
+                        ),
                       ),
                     ),
                   ],
@@ -196,7 +195,6 @@ class PdfService {
               ),
             ),
 
-            // RIGHT COLUMN (Wide: Summary, Experience, etc.)
             pw.Partition(
               child: pw.Container(
                 padding: const pw.EdgeInsets.only(left: 20),

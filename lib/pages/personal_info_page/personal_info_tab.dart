@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resume_builder/provider/resume_provider.dart';
+import 'package:resume_builder/services/ai_services.dart';
 import 'package:resume_builder/widgets/custom_button.dart';
 import 'package:resume_builder/widgets/custom_textfield.dart';
 
@@ -18,6 +19,7 @@ class _PersonalInfoTabState extends State<PersonalInfotab> {
   late TextEditingController jobTitleController;
   late TextEditingController locationController;
   late TextEditingController professionalSummaryController;
+  bool isAiLoading = false;
   @override
   void initState() {
     super.initState();
@@ -61,8 +63,61 @@ class _PersonalInfoTabState extends State<PersonalInfotab> {
               "Personal Details",
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Professional Summary",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                isAiLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : TextButton.icon(
+                        onPressed: () async {
+                          // 1. Check kar ki user ne job title dala hai ya nahi
+                          if (jobTitleController.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  "Pehle Job Title daal bhai, AI ko context chahiye!",
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                            return;
+                          }
 
+                          setState(() {
+                            isAiLoading = true;
+                          });
+
+                          String generatedText =
+                              await AiService.generateSummary(
+                                jobTitleController.text.trim(),
+                              );
+
+                          setState(() {
+                            professionalSummaryController.text = generatedText;
+                            isAiLoading = false;
+                          });
+                        },
+                        icon: const Icon(
+                          Icons.auto_awesome,
+                          color: Colors.indigoAccent,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          "Generate AI",
+                          style: TextStyle(color: Colors.indigoAccent),
+                        ),
+                      ),
+              ],
+            ),
+            SizedBox(height: 20),
             CustomTextField(
               icon: Icons.person,
               label: "Full Name",
@@ -109,11 +164,14 @@ class _PersonalInfoTabState extends State<PersonalInfotab> {
                 final phone = phoneController.text.trim();
                 final jobTitle = jobTitleController.text.trim();
                 final location = locationController.text.trim();
-                final summary = professionalSummaryController.text.trim();
-                if (name.isEmpty || email.isEmpty || phone.isEmpty) {
+                if (name.isEmpty ||
+                    email.isEmpty ||
+                    phone.isEmpty ||
+                    jobTitle.isEmpty ||
+                    location.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text("Name, Email, and Phone are required!"),
+                      content: Text("Please fill all the required fields"),
                       backgroundColor: Colors.redAccent,
                     ),
                   );
@@ -131,7 +189,7 @@ class _PersonalInfoTabState extends State<PersonalInfotab> {
                   location: locationController.text.trim(),
                   profSummary: professionalSummaryController.text.trim(),
                 );
-              
+
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text("Personal Info Saved!"),
